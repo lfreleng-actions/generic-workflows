@@ -227,7 +227,8 @@ def isolation_hardening_problems(
     if allowlist is None:
         return [f"{shared_list.name} has no harden_runner_allowlist input"]
     default = allowlist.get("default", "")
-    if unquote(steps[0].given.get("config", "")) != unquote(default):
+    config = steps[0].given.get("config", "").split(" #")[0]
+    if unquote(config) != unquote(default):
         problems.append(f"loader config is not {shared_list.name}'s default list")
     harden = by_action(main_steps, HARDEN)[0]
     policy = steps[1].given.get("egress-policy")
