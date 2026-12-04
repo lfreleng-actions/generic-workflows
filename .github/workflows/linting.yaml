@@ -1627,7 +1627,7 @@ jobs:
             # The real limit is enforced on the DECODED bytes in the
             # resolver, where it can be compared against the same
             # MAX_CONFIG_BYTES every other source uses.
-            code=$(curl --proto '=https' --tlsv1.2 --silent \
+            code=$(curl --proto '=https' --tlsv1.3 --silent \
               --show-error --max-redirs 3 --max-filesize 2097152 \
               --max-time 30 --write-out '%{http_code}' \
               --output "$out" \
@@ -1662,7 +1662,7 @@ jobs:
                 # all, or one it may not read -- so the run stops and
                 # asks, rather than choosing the flattering reading.
                 repo_url="$GITHUB_API_URL/repos/$ORG/.github"
-                repo_code=$(curl --proto '=https' --tlsv1.2 \
+                repo_code=$(curl --proto '=https' --tlsv1.3 \
                   --silent --show-error --max-redirs 3 \
                   --max-filesize 2097152 --max-time 30 \
                   --write-out '%{http_code}' --output /dev/null \
@@ -3628,7 +3628,7 @@ jobs:
             exit 1
           fi
           target="$RUNNER_TEMP/org-lint-config.yaml"
-          curl --proto '=https' --tlsv1.2 --fail --silent \
+          curl --proto '=https' --tlsv1.3 --fail --silent \
             --show-error --max-redirs 3 --max-filesize 1048576 \
             --max-time 30 \
             --header "Authorization: Bearer $GH_TOKEN" \
