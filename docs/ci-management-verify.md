@@ -25,7 +25,8 @@ merges, is [`ci-management-merge.yaml`](ci-management-merge.md).
 
 ```text
 [gerrit] ──► plan ──► Lint
-                 └──► JJB
+         │       └──► JJB
+         └──► Repository Metadata   (informational)
 ```
 
 - `gerrit` runs in Gerrit mode alone (`gerrit_refspec` set). It checks
@@ -43,6 +44,10 @@ merges, is [`ci-management-merge.yaml`](ci-management-merge.md).
   `lfreleng-actions/jjb-action` with `mode: test`, which generates the
   job XML for `<path_prefix>/<jjb_path>` and fails on a tree JJB
   cannot expand. The step summary reports the job count.
+- `Repository Metadata` writes the GitHub environment and, in Gerrit
+  mode, the change to the run summary. This informational job
+  cannot fail the run, and no job needs it. See
+  [Repository metadata](../README.md#repository-metadata).
 
 The two legs run in parallel, and each reports its own result. The
 workflow has no `concurrency` block, casts no vote and holds no SSH
@@ -76,6 +81,7 @@ cancelled by hand or by the platform still votes its conclusion.
 | `harden_runner_supplemental_allowlist` | empty                     | Extra allow-list merged with the baseline, for project-specific hosts                        |
 | `harden_runner_supplemental_unpinned`  | `false`                   | Follow the supplemental list at its default branch; same organisation alone                  |
 | `harden_runner_extra_endpoints`        | empty                     | Inline `host:port` endpoints added to the allow-list; a short-term fix                       |
+| `repository_metadata`                  | `true`                    | Run the informational `Repository Metadata` job                                              |
 
 The `harden_runner_*` inputs are common to every reusable workflow
 here; [Egress allow-list](../README.md#egress-allow-list) describes
@@ -184,6 +190,8 @@ mode unless `harden_runner_egress` is `audit`.
   for these consumers, their Gerrit server: hosts the list carries. The
   `Lint` leg alone writes the allow-list summary; both legs load the
   same list.
+- `Repository Metadata` loads the same list, as its action installs
+  Python and its own packages, and leaves the summary to `Lint`.
 
 ## Testing
 
@@ -205,8 +213,10 @@ It also fails when the `gerrit` script drifts from
 drifts from the other's or from `tox-verify.yaml`'s, when a `run:`
 block interpolates an expression, when a harden-runner pin is not
 v2.23.0, when the `Lint` leg's `cache_hooks` stops being `'false'`
-in Gerrit mode, and when the example's concurrency group stops being
-one per change or stops queueing in progress. The
+in Gerrit mode, when the example's concurrency group stops being
+one per change or stops queueing in progress, and when
+`tests/check-repository-metadata.py`
+finds the `Repository Metadata` job or its input out of line. The
 `ci-management-verify-fixtures` prek hook runs it whenever any of the
 workflows it reads, the example or the script changes.
 

@@ -47,6 +47,7 @@ hardening inputs and checkout token handling.
 
 ```text
 [gerrit] ──► plan ──► Lint
+         └──► Repository Metadata   (informational)
 ```
 
 - `gerrit` runs in Gerrit mode alone (`gerrit_refspec` set). It checks
@@ -63,6 +64,10 @@ hardening inputs and checkout token handling.
   `no_checkout: 'true'`, `run_all_hooks: 'true'`,
   `cache_hooks: 'false'`, `node_setup: 'false'` and
   `rust_toolchain_setup: 'false'`.
+- `Repository Metadata` writes the GitHub environment and, in Gerrit
+  mode, the change to the run summary. This informational job
+  cannot fail the run, and no job needs it. See
+  [Repository metadata](../README.md#repository-metadata).
 
 The workflow has no `concurrency` block, casts no vote, sends no
 notification and holds no SSH key: the caller owns them. The
@@ -99,6 +104,7 @@ must add the server to the key.
 | `harden_runner_supplemental_allowlist` | empty                     | Extra allow-list merged with the baseline, for project-specific hosts                                                                                                                                                                     |
 | `harden_runner_supplemental_unpinned`  | `false`                   | Follow the supplemental list at its default branch; same organisation alone                                                                                                                                                               |
 | `harden_runner_extra_endpoints`        | empty                     | Inline `host:port` endpoints added to the allow-list; a short-term fix                                                                                                                                                                    |
+| `repository_metadata`                  | `true`                    | Run the informational `Repository Metadata` job                                                                                                                                                                                           |
 
 The `harden_runner_*` inputs are common to every reusable workflow
 here; [Egress allow-list](../README.md#egress-allow-list) describes
@@ -256,6 +262,10 @@ Every job starts with `step-security/harden-runner` v2.23.0, in
   to harden-runner's `allowed-endpoints` directly, one host that
   failed to resolve would make the agent drop the whole policy. The
   endpoint is empty in GitHub mode.
+- `Repository Metadata` loads the same list with the same
+  `extra_endpoints`, as its action installs Python and its own
+  packages, and leaves the summary to `Lint`. It runs none of the
+  change's code, so it skips the agent check below.
 
 harden-runner's step can succeed without starting its agent: when the
 agent does not come up in time, or when the repository's
@@ -352,7 +362,9 @@ stops following the Gerrit checkout, and when the linting step stops
 passing `skip_hooks`, `path_prefix`, `cache_hooks: 'false'`,
 `node_setup: 'false'` or `rust_toolchain_setup: 'false'` (the last two
 each dropped, changed and duplicated in copies of the workflow, each
-of which it expects to catch). The `linting-verify-fixtures` prek
+of which it expects to catch), and when
+`tests/check-repository-metadata.py`
+finds the `Repository Metadata` job or its input out of line. The `linting-verify-fixtures` prek
 hook runs it whenever either workflow, the example or the script
 changes.
 

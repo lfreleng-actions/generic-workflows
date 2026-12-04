@@ -143,10 +143,19 @@ else
   fail 'harden-runner pin check failed'
 fi
 harden_runs=$(grep -c 'step-security/harden-runner@' "${workflow}" || true)
-if [ "${harden_runs}" -eq 3 ]; then
+# One per job: gerrit, plan, lint and repository-metadata.
+if [ "${harden_runs}" -eq 4 ]; then
   pass
 else
-  fail "expected 3 harden-runner steps, one per job, found ${harden_runs}"
+  fail "expected 4 harden-runner steps, one per job, found ${harden_runs}"
+fi
+
+# The informational repository-metadata job and its input, built as
+# the other reusables build theirs.
+if python3 -I "${script_dir}/check-repository-metadata.py" "${workflow}"; then
+  pass
+else
+  fail 'repository-metadata job check failed'
 fi
 
 # The Lint job runs the change's own code, so it may not hand it a
@@ -160,10 +169,11 @@ else
 fi
 unpersisted=$(grep -cE '^[[:space:]]*persist-credentials: false$' \
   "${workflow}" || true)
-if [ "${unpersisted}" -eq 1 ]; then
+# The Lint job and the repository-metadata job.
+if [ "${unpersisted}" -eq 2 ]; then
   pass
 else
-  fail "expected 1 'persist-credentials: false' checkout, found ${unpersisted}"
+  fail "expected 2 'persist-credentials: false' checkouts, found ${unpersisted}"
 fi
 
 # Concurrency belongs to the caller, and the reusable starts with no

@@ -21,8 +21,9 @@ environments.
 
 ```text
 [gerrit] ──► plan ──► Tox: <env 1>   (matrix, one leg per env)
-                 ├──► Tox: <env 2>
-                 └──► Tox: <env n>
+         │       ├──► Tox: <env 2>
+         │       └──► Tox: <env n>
+         └──► Repository Metadata   (informational)
 ```
 
 - `gerrit` runs in Gerrit mode alone (`gerrit_refspec` set). It checks
@@ -36,6 +37,10 @@ environments.
   runs `lfreleng-actions/tox-run-action` for its one environment.
   tox itself runs on Python 3.11 or newer; see
   [Python version](#python-version).
+- `Repository Metadata` writes the GitHub environment and, in Gerrit
+  mode, the change to the run summary. This informational job
+  cannot fail the run, and no job needs it. See
+  [Repository metadata](../README.md#repository-metadata).
 
 The workflow has no `concurrency` block: concurrency belongs to the
 caller, which knows the change it runs for. The examples carry the
@@ -75,6 +80,7 @@ conclusion.
 | `harden_runner_supplemental_allowlist` | empty                     | Extra allow-list merged with the baseline, for project-specific hosts                 |
 | `harden_runner_supplemental_unpinned`  | `false`                   | Follow the supplemental list at its default branch; same organisation alone           |
 | `harden_runner_extra_endpoints`        | empty                     | Inline `host:port` endpoints added to the allow-list; a short-term fix                |
+| `repository_metadata`                  | `true`                    | Run the informational `Repository Metadata` job                                       |
 
 The `harden_runner_*` inputs are common to every reusable workflow
 here; [Egress allow-list](../README.md#egress-allow-list) describes
@@ -213,6 +219,10 @@ shared organisation allow-list, as `docs-workflows`'
 - Matrix leg 0 alone writes the allow-list summary; the list is the
   same in every leg.
 
+The `Repository Metadata` job loads the same list, as its action
+installs Python and its own packages, and leaves the summary to
+leg 0.
+
 The organisation list carries PyPI and the LF project Gerrit servers.
 A Gerrit server not on it, or a package index or download host the
 project's environments need, belongs in a supplemental list.
@@ -332,8 +342,10 @@ no override for 3.11 to 4.0 or when the caller names no Python; its
 handling of older Pythons ships untested. It also fails when
 the `gerrit` script drifts from `change-isolation.yaml`'s, when a
 `run:` block interpolates an expression, when a harden-runner pin is
-not v2.23.0, and when the Gerrit example's concurrency group
-stops being one per change or stops queueing in progress. The
+not v2.23.0, when the Gerrit example's concurrency group
+stops being one per change or stops queueing in progress, and when
+`tests/check-repository-metadata.py`
+finds the `Repository Metadata` job or its input out of line. The
 `tox-verify-fixtures` prek hook runs it whenever either workflow,
 the Gerrit example or the script changes.
 

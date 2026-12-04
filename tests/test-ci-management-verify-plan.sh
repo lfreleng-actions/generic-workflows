@@ -191,10 +191,19 @@ else
   fail 'harden-runner pin check failed'
 fi
 harden_runs=$(grep -c 'step-security/harden-runner@' "${workflow}" || true)
-if [ "${harden_runs}" -eq 4 ]; then
+# One per job: gerrit, plan, lint, jjb and repository-metadata.
+if [ "${harden_runs}" -eq 5 ]; then
   pass
 else
-  fail "expected 4 harden-runner steps, one per job, found ${harden_runs}"
+  fail "expected 5 harden-runner steps, one per job, found ${harden_runs}"
+fi
+
+# The informational repository-metadata job and its input, built as
+# the other reusables build theirs.
+if python3 -I "${script_dir}/check-repository-metadata.py" "${workflow}"; then
+  pass
+else
+  fail 'repository-metadata job check failed'
 fi
 
 # Both legs run the change's own code, so neither may hand it a
@@ -208,10 +217,11 @@ else
 fi
 unpersisted=$(grep -cE '^[[:space:]]*persist-credentials: false$' \
   "${workflow}" || true)
-if [ "${unpersisted}" -eq 2 ]; then
+# The two legs and the repository-metadata job.
+if [ "${unpersisted}" -eq 3 ]; then
   pass
 else
-  fail "expected 2 'persist-credentials: false' checkouts, found ${unpersisted}"
+  fail "expected 3 'persist-credentials: false' checkouts, found ${unpersisted}"
 fi
 
 # A Gerrit verify is dispatched on the default branch, whose cache

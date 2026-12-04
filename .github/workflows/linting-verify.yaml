@@ -5,6 +5,7 @@
 # Reusable linting verify workflow: lints a Gerrit change per patchset.
 #
 #   [gerrit] -> plan -> Lint
+#            +> Repository Metadata  (informational)
 #
 # 'gerrit' runs in Gerrit mode alone (gerrit_refspec set): it checks
 # the Gerrit inputs and resolves the ref the Lint job checks the
@@ -15,6 +16,9 @@
 # through lfreleng-actions/standalone-linting-action; commit-msg hooks
 # such as gitlint do not run, as in the legacy workflow. It is the
 # 'Lint' job of ci-management-verify.yaml without the JJB leg.
+# 'Repository Metadata' writes the GitHub environment and any Gerrit
+# change to the run summary; it cannot fail the run and no job needs
+# it.
 #
 # Replaces compose-repo-linting.yaml in lfit/releng-reusable-workflows.
 # linting.yaml does not: gerrit_to_platform dispatches a caller on
@@ -67,6 +71,8 @@
 #     loader's extra_endpoints, ahead of the caller's
 #     harden_runner_extra_endpoints, so the loader's DNS check covers
 #     it too and a '#' comment in the caller's value cannot remove it.
+#     'Repository Metadata' loads the list the same way: its action
+#     installs Python and its own packages.
 name: '[R] Linting Verify 🔍'
 
 # yamllint disable-line rule:truthy
@@ -184,6 +190,17 @@ on:
         required: false
         type: string
         default: ''
+
+      # --- Run summary ---
+      repository_metadata:
+        description: >-
+          Write the repository metadata summary (GitHub environment and,
+          under a Gerrit wrapper, the Gerrit change) to the run summary.
+          Set false when another workflow in the same run already
+          writes it
+        required: false
+        type: boolean
+        default: true
 
     secrets:
       token:
@@ -336,6 +353,89 @@ jobs:
           print(f"Gerrit ref: {ref} ✅")
           # END linting_verify_gerrit
           PYEOF
+
+  repository-metadata:
+    name: 'Repository Metadata'
+    # Writes the GitHub environment and, under a Gerrit wrapper,
+    # the Gerrit change to the run summary. No job needs it.
+    needs: gerrit
+    # Waits for 'gerrit', so no Gerrit input reaches a checkout
+    # unvalidated. Like 'plan', it accepts that job's skip in GitHub
+    # mode, which would otherwise skip this job too.
+    # yamllint disable-line rule:line-length
+    if: ${{ !cancelled() && inputs.repository_metadata && (needs.gerrit.result == 'success' || (inputs.gerrit_refspec == '' && needs.gerrit.result == 'skipped')) }}
+    runs-on: ${{ inputs.runs_on }}
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    # Informational: a failure here must never fail the caller's run.
+    continue-on-error: true
+    steps:
+      - name: 'Load egress allow-list'
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/harden-runner-block-action@65ff87957e1cac2de3203a85dbb07c31810321cb  # v0.16.4
+        with:
+          config: ${{ inputs.harden_runner_allowlist }}
+          # yamllint disable-line rule:line-length
+          supplemental_config: ${{ inputs.harden_runner_supplemental_allowlist }}
+          # A caller naming a list depends on it, so its absence fails
+          # here rather than at the first blocked connection.
+          # yamllint disable-line rule:line-length
+          supplemental_required: ${{ inputs.harden_runner_supplemental_allowlist != '' && 'true' || 'false' }}
+          # yamllint disable-line rule:line-length
+          supplemental_unpinned: ${{ inputs.harden_runner_supplemental_unpinned && 'true' || 'false' }}
+          # The Gerrit endpoint 'gerrit' validated, for the Gerrit
+          # checkout's HTTPS fallback, then the caller's endpoints, as
+          # in the 'lint' job.
+          # yamllint disable-line rule:line-length
+          extra_endpoints: ${{ format('{0} {1}', needs.gerrit.outputs.endpoint, inputs.harden_runner_extra_endpoints) }}
+          # The 'lint' job summarises the list.
+          allow_list_summary: 'false'
+      - name: 'Harden runner'
+        # yamllint disable-line rule:line-length
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+        with:
+          # yamllint disable-line rule:line-length
+          egress-policy: ${{ inputs.harden_runner_egress == 'audit' && 'audit' || 'block' }}
+          allowed-endpoints: >
+            ${{ env.CONNECTION_ALLOW_LIST }}
+
+      - name: 'Checkout Gerrit change'
+        if: inputs.gerrit_refspec != ''
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/checkout-gerrit-change-action@8721c15dacdd703064df5ade1416f7e5590b65f3  # v1.4.1
+        with:
+          gerrit-refspec: ${{ inputs.gerrit_refspec }}
+          gerrit-project: ${{ inputs.gerrit_project }}
+          # yamllint disable-line rule:line-length
+          gerrit-url: ${{ inputs.gerrit_url != '' && inputs.gerrit_url || vars.GERRIT_URL }}
+          delay: '0s'
+          # The action defaults this to github.repository, which inside
+          # a reusable workflow names the caller rather than the
+          # project under review.
+          repository: ${{ inputs.repository || github.repository }}
+          # A short branch name or a full ref, resolved by 'gerrit'.
+          ref: ${{ needs.gerrit.outputs.ref }}
+          token: ${{ secrets.token || github.token }}
+      - name: 'Checkout repository'
+        if: inputs.gerrit_refspec == ''
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+          token: ${{ secrets.token || github.token }}
+
+      - name: 'Gather repository metadata'
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/repository-metadata-action@86d18dcd5df51e60696015616d78bb30eff2abad  # v0.6.0
+        with:
+          github_summary: 'true'
+          gerrit_summary: ${{ inputs.gerrit_refspec != '' }}
+          gerrit_refspec: ${{ inputs.gerrit_refspec }}
+          artifact_upload: 'false'
 
   plan:
     name: 'Plan'
