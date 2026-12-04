@@ -114,10 +114,19 @@ else
   fail 'harden-runner pin check failed'
 fi
 harden_runs=$(grep -c 'step-security/harden-runner@' "${workflow}" || true)
-if [ "${harden_runs}" -eq 2 ]; then
+# One per job: plan, update and repository-metadata.
+if [ "${harden_runs}" -eq 3 ]; then
   pass
 else
-  fail "expected 2 harden-runner steps, one per job, found ${harden_runs}"
+  fail "expected 3 harden-runner steps, one per job, found ${harden_runs}"
+fi
+
+# The informational repository-metadata job and its input, built as
+# the other reusables build theirs.
+if python3 -I "${script_dir}/check-repository-metadata.py" "${workflow}"; then
+  pass
+else
+  fail 'repository-metadata job check failed'
 fi
 
 # The Jenkins password reaches the jjb-action step alone, through
@@ -133,25 +142,34 @@ else
     "${password_uses:-no use of secrets.jenkins_password}"
 fi
 
-# No token persists from the checkout, and the caller owns
-# concurrency: two merges must queue, which only the caller can key.
+# No token persists from either checkout, Update's or
+# repository-metadata's, and the caller owns concurrency: two merges
+# must queue, which only the caller can key.
 if [ "$(grep -cE '^[[:space:]]*persist-credentials: false$' \
-  "${workflow}" || true)" -eq 1 ]; then
+  "${workflow}" || true)" -eq 2 ]; then
   pass
 else
-  fail "expected 1 'persist-credentials: false' checkout"
+  fail "expected 2 'persist-credentials: false' checkouts"
 fi
 
-# One checkout, of the commit the wait verified, and no git command
-# after it: actions/checkout alone builds the deployed tree.
-checkouts=$(grep -c 'uses: actions/checkout@' "${workflow}" || true)
+# Update checks out once, the commit the wait verified, and runs no
+# git command after it: actions/checkout alone builds the deployed
+# tree. The informational repository-metadata job's own checkout
+# deploys nothing.
+# shellcheck disable=SC2016
+in_update='/^  [[:alnum:]_-]+:$/ { update = ($0 == "  update:") }'
+checkouts=$(awk "${in_update}"'
+  update && /uses: actions\/checkout@/ { count++ }
+  END { print count + 0 }' "${workflow}")
 verified_ref="ref: \${{ steps.wait.outputs.sha }}"
-after_checkout=$(awk '/uses: actions\/checkout@/ { seen = 1; next }
-  seen && $0 !~ /^[[:space:]]*#/ && /(^|[^[:alnum:]_-])git / {
+after_checkout=$(awk "${in_update}"'
+  update && /uses: actions\/checkout@/ { seen = 1; next }
+  update && seen && $0 !~ /^[[:space:]]*#/ &&
+    /(^|[^[:alnum:]_-])git / {
     print FNR ": " $0
   }' "${workflow}")
 if [ "${checkouts}" -ne 1 ]; then
-  fail "expected 1 actions/checkout step, found ${checkouts}"
+  fail "expected 1 actions/checkout step in Update, found ${checkouts}"
 elif [ "$(grep -cF "${verified_ref}" "${workflow}" || true)" -ne 1 ]; then
   fail "the checkout must use '${verified_ref}'"
 elif [ -n "${after_checkout}" ]; then

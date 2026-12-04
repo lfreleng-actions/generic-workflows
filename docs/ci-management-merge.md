@@ -17,6 +17,7 @@ Its verify counterpart is [`ci-management-verify.yaml`](ci-management-verify.md)
 
 ```text
 plan ──► Update
+Repository Metadata   (informational)
 ```
 
 - `plan` validates every input and decides whether to deploy. It
@@ -26,6 +27,11 @@ plan ──► Update
   checks out the exact commit that passed with its submodules, once,
   and runs `lfreleng-actions/jjb-action` with `mode: update`. The step
   summary reports the job count.
+- `Repository Metadata` runs beside them, needing no plan, and writes
+  the GitHub environment and the Gerrit branch to the run summary.
+  This informational job cannot fail the run, and no job needs it. It
+  checks the repository out with no stored token and never talks to
+  Jenkins. See [Repository metadata](../README.md#repository-metadata).
 
 The workflow has no `concurrency` block, posts no comment, casts no
 vote and holds no SSH key: the caller owns each of those. The example
@@ -45,13 +51,14 @@ carries the recommended concurrency group.
 | `path_prefix`                          | `.`                       | Root of the ci-management tree; JJB runs from it                                    |
 | `jjb_path`                             | `jjb`                     | JJB tree, relative to `path_prefix`, read recursively                               |
 | `repository`                           | caller                    | Repository to check out (`owner/name`)                                              |
-| `runs_on`                              | `ubuntu-latest`           | Runner label for both jobs; a Linux runner harden-runner supports                   |
+| `runs_on`                              | `ubuntu-latest`           | Runner label for every job; a Linux runner harden-runner supports                   |
 | `timeout_minutes`                      | `30`                      | Timeout for the `Update` job                                                        |
 | `harden_runner_egress`                 | `block`                   | `block` or `audit`                                                                  |
 | `harden_runner_allowlist`              | organisation list, pinned | Allow-list for the `Update` job, in `harden-runner-block-action` coordinate grammar |
 | `harden_runner_supplemental_allowlist` | empty                     | Extra allow-list merged with the baseline, for project-specific hosts               |
 | `harden_runner_supplemental_unpinned`  | `false`                   | Follow the supplemental list at its default branch; same organisation alone         |
 | `harden_runner_extra_endpoints`        | empty                     | Inline `host:port` endpoints added to the allow-list; a short-term fix              |
+| `repository_metadata`                  | `true`                    | Run the informational `Repository Metadata` job                                     |
 
 The `harden_runner_*` inputs are common to every reusable workflow
 here; [Egress allow-list](../README.md#egress-allow-list) describes
@@ -211,8 +218,8 @@ when it ends.
 
 ## Network egress
 
-Both jobs start with `step-security/harden-runner` v2.23.0, in `block`
-mode unless `harden_runner_egress` is `audit`.
+Every job starts with `step-security/harden-runner` v2.23.0, in
+`block` mode unless `harden_runner_egress` is `audit`.
 
 - `plan` talks to GitHub alone, and allows `github.com:443` and
   nothing else.
@@ -222,6 +229,9 @@ mode unless `harden_runner_egress` is `audit`.
   host and port the plan resolved from `jenkins_url`. The checkout,
   the submodules, Python and JJB's locked packages come from hosts the
   list carries.
+- `Repository Metadata` loads the same list without the Jenkins host,
+  as its action installs Python and its own packages, and leaves the
+  summary to `Update`.
 
 ## Testing
 
@@ -263,8 +273,10 @@ It also fails when a `run:` block interpolates an expression, when a
 harden-runner pin is not v2.23.0, when `jenkins_password` reaches
 anything but the `jjb-action` input, when the workflow gains a
 `concurrency` block, when the wait runs a git command outside its
-`timeout` helper, and when the job has other than one checkout, of
-the commit the wait verified, or runs a git command after it. The
+`timeout` helper, when the `Update` job has other than one checkout,
+of the commit the wait verified, or runs a git command after it, and
+when `tests/check-repository-metadata.py` finds the
+`Repository Metadata` job or its input out of line. The
 `ci-management-merge-fixtures` prek hook runs it whenever the workflow
 or the script changes.
 

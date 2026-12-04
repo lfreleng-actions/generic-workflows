@@ -21,9 +21,10 @@ which it replaces.
 ```text
 Load egress allow-list -> Harden runner -> Gate -> Title check
   -> Breaking-change check (opt-in)
+Repository Metadata   (informational)
 ```
 
-Everything happens in one job. The check gates every pull request event
+The check happens in one job. The check gates every pull request event
 in every repository that adopts it, so a separate validation job would
 add a runner start-up to every title edit for no useful signal; the
 runner-platform check that would justify one instead runs at the top of
@@ -39,6 +40,13 @@ the gate step.
 3. **Breaking-change check** — runs when the caller sets
    `validate_breaking_marker: true`, and not otherwise; see
    [Undeclared breaking changes](#undeclared-breaking-changes).
+
+A second job, `Repository Metadata`, writes the GitHub environment to
+the run summary. This informational job cannot fail the run, and no
+job needs it. It asks for `contents: read` alone, checks out the
+default ref, which `pull_request_target` sets to the base branch, and
+runs nothing it checks out. See
+[Repository metadata](../README.md#repository-metadata).
 
 ## The Dependabot exception
 
@@ -194,6 +202,7 @@ All inputs are optional.
 | `harden_runner_supplemental_allowlist`    | `string`  | `''`                                                           | Extra allow-list merged with the baseline, for project-specific hosts       |
 | `harden_runner_supplemental_unpinned`     | `boolean` | `false`                                                        | Follow the supplemental list at its default branch; same organisation alone |
 | `harden_runner_extra_endpoints`           | `string`  | `''`                                                           | Inline `host:port` endpoints added to the allow-list; a short-term fix      |
+| `repository_metadata`                     | `boolean` | `true`                                                         | Run the informational `Repository Metadata` job                             |
 
 <!-- markdownlint-enable MD013 -->
 

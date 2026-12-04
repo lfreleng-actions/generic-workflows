@@ -5,6 +5,7 @@
 # Reusable ci-management merge workflow.
 #
 #   plan -> Update
+#   Repository Metadata  (informational)
 #
 # After a change merges, push the repository's Jenkins Job Builder
 # (JJB) tree to Jenkins. 'plan' validates the inputs; it checks
@@ -13,7 +14,10 @@
 # bare repository, until the GitHub mirror's deploy branch carries the
 # merged revision; then it checks out that branch tip's exact commit
 # with its submodules, once, and pushes the jobs through
-# lfreleng-actions/jjb-action in update mode.
+# lfreleng-actions/jjb-action in update mode. 'Repository Metadata'
+# runs beside them and writes the GitHub environment and the Gerrit
+# branch to the run summary; it cannot fail the run and no job needs
+# it.
 #
 # Replaces gerrit-ci-management-merge.yaml in
 # lfit/releng-reusable-workflows. See docs/ci-management-merge.md.
@@ -31,8 +35,9 @@
 #     and --delete-old never removes jobs on its behalf.
 #   * A tree without the merged revision is never deployed: 'Update'
 #     fails instead once the mirror has had about five minutes.
-#   * Fails closed: an invalid input fails the plan, before any
-#     checkout.
+#   * Fails closed: an invalid input fails the plan, before the
+#     'Update' checkout. 'Repository Metadata' needs no plan and
+#     checks the repository out, read-only, to report on it.
 #
 # Egress: every job starts with step-security/harden-runner, in block
 # mode unless harden_runner_egress is 'audit'.
@@ -42,7 +47,9 @@
 #     JJB's packages. It loads the shared organisation allow-list
 #     through harden-runner-block-action, plus any supplemental list
 #     the caller names, as tox-verify.yaml does, and adds the Jenkins
-#     host the plan resolved from jenkins_url.
+#     host the plan resolved from jenkins_url. 'Repository Metadata'
+#     loads the same list, without the Jenkins host: its action
+#     installs Python and its own packages.
 name: '[R] CI Management Merge 🏗️'
 
 # yamllint disable-line rule:truthy
@@ -167,6 +174,17 @@ on:
         type: string
         default: ''
 
+      # --- Run summary ---
+      repository_metadata:
+        description: >-
+          Write the repository metadata summary (GitHub environment and
+          the Gerrit branch the change merged to) to the run summary.
+          Set false when another workflow in the same run already
+          writes it
+        required: false
+        type: boolean
+        default: true
+
     secrets:
       jenkins_password:
         description: 'Password or API token of jenkins_user'
@@ -179,6 +197,60 @@ permissions: {}
 # examples/ci-management/ for the recommended group.
 
 jobs:
+  repository-metadata:
+    name: 'Repository Metadata'
+    # Writes the GitHub environment and the Gerrit branch to the run
+    # summary. No job needs it.
+    if: inputs.repository_metadata
+    runs-on: ${{ inputs.runs_on }}
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    # Informational: a failure here must never fail the caller's run.
+    continue-on-error: true
+    steps:
+      - name: 'Load egress allow-list'
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/harden-runner-block-action@65ff87957e1cac2de3203a85dbb07c31810321cb  # v0.16.4
+        with:
+          config: ${{ inputs.harden_runner_allowlist }}
+          # yamllint disable-line rule:line-length
+          supplemental_config: ${{ inputs.harden_runner_supplemental_allowlist }}
+          # A caller naming a list depends on it, so its absence fails
+          # here rather than at the first blocked connection.
+          # yamllint disable-line rule:line-length
+          supplemental_required: ${{ inputs.harden_runner_supplemental_allowlist != '' && 'true' || 'false' }}
+          # yamllint disable-line rule:line-length
+          supplemental_unpinned: ${{ inputs.harden_runner_supplemental_unpinned && 'true' || 'false' }}
+          extra_endpoints: ${{ inputs.harden_runner_extra_endpoints }}
+          # The Update job summarises the list.
+          allow_list_summary: 'false'
+      - name: 'Harden runner'
+        # yamllint disable-line rule:line-length
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+        with:
+          # yamllint disable-line rule:line-length
+          egress-policy: ${{ inputs.harden_runner_egress == 'audit' && 'audit' || 'block' }}
+          # No Jenkins host: this job never talks to Jenkins.
+          allowed-endpoints: >
+            ${{ env.CONNECTION_ALLOW_LIST }}
+
+      - name: 'Checkout repository'
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 'Gather repository metadata'
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/repository-metadata-action@86d18dcd5df51e60696015616d78bb30eff2abad  # v0.6.0
+        with:
+          github_summary: 'true'
+          gerrit_summary: ${{ inputs.gerrit_branch != '' }}
+          artifact_upload: 'false'
+
   plan:
     name: 'Plan'
     runs-on: ${{ inputs.runs_on }}

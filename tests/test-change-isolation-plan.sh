@@ -828,6 +828,14 @@ for example in "${repo_root}/examples/change-isolation/gerrit.yaml" \
   fi
 done
 
+# The informational repository-metadata job and its input, built as
+# the other reusables build theirs.
+if python3 -I "${script_dir}/check-repository-metadata.py" "${workflow}"; then
+  pass
+else
+  fail 'repository-metadata job check failed'
+fi
+
 # --- Summary --------------------------------------------------------
 
 total=$((passed + failed))

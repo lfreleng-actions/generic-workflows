@@ -27,6 +27,7 @@ wants one of them no longer inherits the other.
 [gerrit] ──► plan ──► Isolation: <check 1>   (matrix, one leg per check, no checkout) ──┐
                  ├──► Isolation: <check n>                                             ├──► report
                  └──► INFO.yaml                (when the change touches it)            ┘
+[gerrit] ──► Repository Metadata   (informational)
 ```
 
 1. `gerrit` (shown as `Gerrit endpoint`) runs in Gerrit mode, with
@@ -63,6 +64,10 @@ wants one of them no longer inherits the other.
 5. `report` runs whatever happened before it, collects the result
    artifacts, writes a step-summary table and sets the `results`
    output.
+6. `Repository Metadata` writes the GitHub environment and, in
+   Gerrit mode, the change to the run summary. This informational
+   job cannot fail the run, and no job needs it; `report` ignores it.
+   See [Repository metadata](../README.md#repository-metadata).
 
 Adding a check adds one parallel leg, not serial time.
 
@@ -128,6 +133,7 @@ mirrors the `plan` input of `linting.yaml` on purpose.
 | `runs_on`                 | `string`  | `ubuntu-latest`   | Linux runner harden-runner supports, Python 3.11+; not `ubuntu-slim` |
 | `timeout_minutes`         | `number`  | `10`              | Timeout for each isolation leg and the `INFO.yaml` job               |
 | `harden_runner_egress`    | `string`  | `block`           | `block` or `audit`; see [Network egress](#network-egress)            |
+| `repository_metadata`     | `boolean` | `true`            | Run the informational `Repository Metadata` job                      |
 
 With `gerrit_refspec` set, `gerrit_project`, `gerrit_branch` and a
 Gerrit URL are mandatory, and the `gerrit` job fails without them.
@@ -311,7 +317,8 @@ for LF Releng if the failure persists, not for a setting.
 
 Every job's first step is `step-security/harden-runner`, in block mode
 unless `harden_runner_egress` is `audit`, with an allow-list of its
-own. No job loads the organisation's shared allow-list.
+own. No job but `Repository Metadata` loads the organisation's shared
+allow-list.
 
 | Job                    | `allowed-endpoints`                                                                                                                                                   |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -320,6 +327,7 @@ own. No job loads the organisation's shared allow-list.
 | `Isolation: <name>`    | `github.com:443`                                                                                                                                                      |
 | `INFO.yaml`            | `github.com:443`, `raw.githubusercontent.com:443`, `release-assets.githubusercontent.com:443`, `releases.astral.sh:443`, `pypi.org:443`, `files.pythonhosted.org:443` |
 | `report`               | `github.com:443`                                                                                                                                                      |
+| `Repository Metadata`  | The organisation list, plus the Gerrit endpoint in Gerrit mode                                                                                                        |
 
 - harden-runner always allows GitHub's own endpoints in block mode,
   so checkouts from GitHub and artifact upload and download need no
@@ -333,6 +341,13 @@ own. No job loads the organisation's shared allow-list.
   alone. It needs Python 3.11 or newer, and fails with a clear
   message otherwise. `ubuntu-latest` has it; a self-hosted runner
   named in `runs_on` must provide it.
+- `Repository Metadata` runs `repository-metadata-action`, which
+  installs Python, `uv` and its own packages at run time, hosts no
+  short list can name. It loads the organisation list through
+  `harden-runner-block-action`, at the pin `tox-verify.yaml` defaults
+  to, since this workflow takes no allow-list input. The Gerrit
+  endpoint goes through the loader's `extra_endpoints`, so its DNS
+  check covers it.
 - In block mode, `disable-telemetry` is on, since the telemetry host
   is not on any list.
 - In Gerrit mode, the `gerrit` job reads `gerrit_url`, or the
@@ -412,7 +427,8 @@ files: accepted and rejected Gerrit URLs, valid and invalid `checks`, renames, `
 empty change, control characters in paths, violations, advisory
 violations and missing results. It also fails when either Gerrit
 example's concurrency group stops being one per change or stops
-queueing in progress. The `change-isolation-fixtures` prek hook runs
+queueing in progress, and when `tests/check-repository-metadata.py`
+finds the `Repository Metadata` job or its input out of line. The `change-isolation-fixtures` prek hook runs
 it whenever the workflow, either Gerrit example or the script
 changes.
 

@@ -132,6 +132,7 @@ would otherwise ship as a minor release.
 | `validate_single_commit_matches_pr_title` | `boolean` | `true`               | Require the single commit subject to match the title |
 | `dependabot_relax`                        | `boolean` | `true`               | Allow the Dependabot version-fragment exception      |
 | `validate_breaking_marker`                | `boolean` | `false`              | Fail on a breaking commit the title does not declare |
+| `repository_metadata`                     | `boolean` | `true`               | Run the informational `Repository Metadata` job      |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -236,6 +237,7 @@ failure.
 | `commit_range`          | `string`  | `''`                              | `<from>..<to>`; also runs commit-msg stage hooks     |
 | `export_github_token`   | `boolean` | `true`                            | Export the workflow token to hooks on trusted events |
 | `runs_on`               | `string`  | `ubuntu-latest`                   | Runner label; harden-runner must support it          |
+| `repository_metadata`   | `boolean` | `true`                            | Run the informational `Repository Metadata` job      |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -289,6 +291,7 @@ filters as a `workflow_dispatch` form and delegates to it.
 | `harden_runner_supplemental_allowlist` | `string`  | `''`              | Extra allow-list merged with the baseline, for project-specific hosts           |
 | `harden_runner_supplemental_unpinned`  | `boolean` | `false`           | Follow the supplemental list at its default branch; same organisation alone     |
 | `harden_runner_extra_endpoints`        | `string`  | `''`              | Inline `host:port` endpoints added to the allow-list; a short-term fix          |
+| `repository_metadata`                  | `boolean` | `true`            | Run the informational `Repository Metadata` job                                 |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -358,6 +361,7 @@ configuration carries its own `semver-increment`.
 | `harden_runner_supplemental_allowlist` | `string`  | `''`                  | Extra allow-list merged with the baseline, for project-specific hosts       |
 | `harden_runner_supplemental_unpinned`  | `boolean` | `false`               | Follow the supplemental list at its default branch; same organisation alone |
 | `harden_runner_extra_endpoints`        | `string`  | `''`                  | Inline `host:port` endpoints added to the allow-list; a short-term fix      |
+| `repository_metadata`                  | `boolean` | `true`                | Run the informational `Repository Metadata` job                             |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -616,6 +620,10 @@ it runs: `autolabeler.yaml`, `ci-management-merge.yaml`,
 Each workflow's own reference lists them and links here. Jobs that
 talk to GitHub alone, such as the `gerrit` and `plan` jobs, use a
 fixed `github.com:443` list instead and take none of them.
+`change-isolation.yaml` takes none of the five inputs: its
+[Repository metadata](#repository-metadata) job, the one job there
+that reaches beyond GitHub, loads the organisation list at the pin
+`tox-verify.yaml` defaults to.
 
 <!-- markdownlint-disable MD013 -->
 
@@ -722,6 +730,48 @@ An unpinned list can change between two runs of the same commit.
 commit it resolved in its `supplemental_source` and `supplemental_sha`
 outputs, which together say which revision of the list a given run
 allowed.
+
+## Repository metadata
+
+Every reusable workflow here runs a `Repository Metadata` job through
+[`repository-metadata-action`](https://github.com/lfreleng-actions/repository-metadata-action).
+The job writes the GitHub environment and, where the workflow takes
+Gerrit inputs, the Gerrit change to the run summary. It exposes no
+output and uploads no artefact, and no other job needs it.
+
+The job is informational. It sets `continue-on-error: true` and a
+five-minute timeout, so it cannot fail a run or hold one up. It asks
+for `contents: read`, a grant every caller already gives, or for
+nothing in `clear-action-cache.yaml`, which checks nothing out. A
+caller needs no change to get it.
+
+Each workflow takes one input to control it:
+
+<!-- markdownlint-disable MD013 -->
+
+| Input                 | Type      | Default | Effect                                              |
+| --------------------- | --------- | ------- | --------------------------------------------------- |
+| `repository_metadata` | `boolean` | `true`  | Run the `Repository Metadata` job; `false` skips it |
+
+<!-- markdownlint-enable MD013 -->
+
+Set it to `false` where another job in the same run already writes
+this summary, such as a second reusable called from one caller, so
+the summary does not repeat.
+
+The job hardens its runner as the workflow's main job does, with the
+same `harden_runner_*` inputs, because the action installs Python and
+its own packages at run time. In `change-isolation.yaml`, whose other
+jobs talk to GitHub alone, this job alone loads the shared
+organisation list; see [Egress allow-list](#egress-allow-list).
+In Gerrit mode it checks the change out as the workflow's other jobs
+do, and in GitHub mode it checks out the full history with no
+persisted credential.
+
+`tests/check-repository-metadata.py` checks each workflow's job and
+input against these rules, and against the workflow's own main job
+for the hardening and checkout steps. The fixture tests run it for
+the workflows they cover; with no arguments it checks every workflow.
 
 ## Caller filenames
 
