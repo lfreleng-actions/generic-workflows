@@ -132,6 +132,7 @@ would otherwise ship as a minor release.
 | `validate_single_commit_matches_pr_title` | `boolean` | `true`               | Require the single commit subject to match the title |
 | `dependabot_relax`                        | `boolean` | `true`               | Allow the Dependabot version-fragment exception      |
 | `validate_breaking_marker`                | `boolean` | `false`              | Fail on a breaking commit the title does not declare |
+| `repository_metadata`                     | `boolean` | `true`               | Run the informational `Repository Metadata` job      |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -236,6 +237,7 @@ failure.
 | `commit_range`          | `string`  | `''`                              | `<from>..<to>`; also runs commit-msg stage hooks     |
 | `export_github_token`   | `boolean` | `true`                            | Export the workflow token to hooks on trusted events |
 | `runs_on`               | `string`  | `ubuntu-latest`                   | Runner label; harden-runner must support it          |
+| `repository_metadata`   | `boolean` | `true`                            | Run the informational `Repository Metadata` job      |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -289,6 +291,7 @@ filters as a `workflow_dispatch` form and delegates to it.
 | `harden_runner_supplemental_allowlist` | `string`  | `''`              | Extra allow-list merged with the baseline, for project-specific hosts           |
 | `harden_runner_supplemental_unpinned`  | `boolean` | `false`           | Follow the supplemental list at its default branch; same organisation alone     |
 | `harden_runner_extra_endpoints`        | `string`  | `''`              | Inline `host:port` endpoints added to the allow-list; a short-term fix          |
+| `repository_metadata`                  | `boolean` | `true`            | Run the informational `Repository Metadata` job                                 |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -358,6 +361,7 @@ configuration carries its own `semver-increment`.
 | `harden_runner_supplemental_allowlist` | `string`  | `''`                  | Extra allow-list merged with the baseline, for project-specific hosts       |
 | `harden_runner_supplemental_unpinned`  | `boolean` | `false`               | Follow the supplemental list at its default branch; same organisation alone |
 | `harden_runner_extra_endpoints`        | `string`  | `''`                  | Inline `host:port` endpoints added to the allow-list; a short-term fix      |
+| `repository_metadata`                  | `boolean` | `true`                | Run the informational `Repository Metadata` job                             |
 
 <!-- markdownlint-enable MD013 -->
 

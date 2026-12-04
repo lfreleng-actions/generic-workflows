@@ -25,6 +25,12 @@ the next version, because each category in the organisation's
 configuration carries its own `semver-increment`. A pull request that
 picks up no label lands in no category and contributes no increment.
 
+A second job, `Repository Metadata`, writes the GitHub environment to
+the run summary. This informational job cannot fail the run, and no
+job needs it. It asks for `contents: read` alone, behind the same
+hardening as the labelling job. See
+[Repository metadata](../README.md#repository-metadata).
+
 ## The two triggers
 
 A caller must trigger on **both** `pull_request` and
@@ -91,8 +97,11 @@ suspicion, because the run holds write permission while the pull
 request author controls the code. That risk needs head-branch code to
 reach the runner, and here none does:
 
-1. The lane has no checkout step, so pull request head source never
-   reaches the runner, let alone executes.
+1. The labelling job has no checkout step. The informational
+   `Repository Metadata` job checks out the default ref, which
+   `pull_request_target` sets to the base branch, holds
+   `contents: read` alone, and runs nothing it checks out. Pull
+   request head source never reaches the runner, let alone executes.
 2. `pull_request_target` loads the workflow body from the base branch,
    and a pinned `uses:` ref fixes the content of the reusable.
 3. Every step pins a commit SHA and runs trusted code.
@@ -126,6 +135,7 @@ the `pull_request_target` line:
 | `harden_runner_supplemental_allowlist` | `string`  | `''`                  | Extra allow-list merged with the baseline, for project-specific hosts       |
 | `harden_runner_supplemental_unpinned`  | `boolean` | `false`               | Follow the supplemental list at its default branch; same organisation alone |
 | `harden_runner_extra_endpoints`        | `string`  | `''`                  | Inline `host:port` endpoints added to the allow-list; a short-term fix      |
+| `repository_metadata`                  | `boolean` | `true`                | Run the informational `Repository Metadata` job                             |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -214,8 +224,9 @@ a copy.
 
 ## Permissions
 
-The lane's job declares `contents: read` to read the configuration and
-`pull-requests: write` to apply labels. A called workflow never holds
+The labelling job declares `contents: read` to read the configuration and
+`pull-requests: write` to apply labels; the `Repository Metadata` job
+declares `contents: read` alone. A called workflow never holds
 more permission than its caller, so the calling job must declare both.
 Omitting `pull-requests: write` produces a 403 at the labelling step.
 

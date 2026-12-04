@@ -5,6 +5,12 @@
 # Reusable Conventional Commits pull request title check.
 #
 #   semantic-pull-request  (single job: gate -> validate -> breaking)
+#   Repository Metadata    (informational)
+#
+# 'Repository Metadata' writes the GitHub environment to the run
+# summary; it cannot fail the run and no job needs it. It checks out
+# the default ref, which pull_request_target sets to the base branch,
+# and runs nothing it checks out.
 #
 # Wraps amannn/action-semantic-pull-request and adds two things the
 # action cannot express: a narrowly-scoped exception for Dependabot's
@@ -183,6 +189,16 @@ on:
         type: string
         default: ''
 
+      # --- Run summary ---
+      repository_metadata:
+        description: >-
+          Write the repository metadata summary (GitHub environment) to
+          the run summary. Set false when another workflow in the same
+          run already writes it
+        required: false
+        type: boolean
+        default: true
+
     outputs:
       # Both values are drawn from a fixed vocabulary computed by the
       # gate step; neither carries pull request title or commit text, so
@@ -210,6 +226,68 @@ permissions: {}
 # the same head SHA. See examples/semantic-pull-request/github.yaml.
 
 jobs:
+  repository-metadata:
+    name: 'Repository Metadata'
+    # Writes the GitHub environment to the run summary. No job needs
+    # it.
+    if: inputs.repository_metadata
+    runs-on: ${{ inputs.runs_on }}
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    # Informational: a failure here must never fail the caller's run.
+    continue-on-error: true
+    steps:
+      # Load the egress allow-list out-of-band and publish it as
+      # $CONNECTION_ALLOW_LIST for the harden-runner step below.
+      # Loading it here rather than reading an organisation variable
+      # keeps the workflow usable from pull requests raised on forks,
+      # where organisation variables are unreachable.
+      - name: 'Load egress allow-list'
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/harden-runner-block-action@65ff87957e1cac2de3203a85dbb07c31810321cb  # v0.16.4
+        with:
+          config: ${{ inputs.harden_runner_allowlist }}
+          # yamllint disable-line rule:line-length
+          supplemental_config: ${{ inputs.harden_runner_supplemental_allowlist }}
+          # A caller naming a list depends on it, so its absence fails
+          # here rather than at the first blocked connection.
+          # yamllint disable-line rule:line-length
+          supplemental_required: ${{ inputs.harden_runner_supplemental_allowlist != '' && 'true' || 'false' }}
+          # yamllint disable-line rule:line-length
+          supplemental_unpinned: ${{ inputs.harden_runner_supplemental_unpinned && 'true' || 'false' }}
+          extra_endpoints: ${{ inputs.harden_runner_extra_endpoints }}
+          # The 'Semantic Pull Request' job summarises the list.
+          allow_list_summary: 'false'
+
+      # One harden-runner step with the policy computed, rather than
+      # two selected by condition: harden-runner declares a 'pre' entry
+      # point and no 'pre-if', so its pre-phase runs whatever a
+      # step-level 'if:' says.
+      - name: 'Harden runner'
+        # yamllint disable-line rule:line-length
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+        with:
+          # yamllint disable-line rule:line-length
+          egress-policy: ${{ (inputs.harden_runner_egress == 'audit') && 'audit' || 'block' }}
+          allowed-endpoints: >
+            ${{ env.CONNECTION_ALLOW_LIST }}
+
+      - name: 'Checkout repository'
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 'Gather repository metadata'
+        # yamllint disable-line rule:line-length
+        uses: lfreleng-actions/repository-metadata-action@86d18dcd5df51e60696015616d78bb30eff2abad  # v0.6.0
+        with:
+          github_summary: 'true'
+          gerrit_summary: 'false'
+          artifact_upload: 'false'
+
   semantic-pull-request:
     name: 'Semantic Pull Request'
     runs-on: ${{ inputs.runs_on }}
