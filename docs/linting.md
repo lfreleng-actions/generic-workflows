@@ -45,6 +45,7 @@ Gerrit caller that lints each patchset uses
 
 ```text
 plan (single job)  ->  lint (matrix, one job per task)
+repository-metadata   (informational)
 ```
 
 1. **plan** — guards the trigger, validates the inputs, locates a
@@ -56,6 +57,11 @@ plan (single job)  ->  lint (matrix, one job per task)
    [Project toolchains](#project-toolchains)), installs prek at the
    pinned version and runs the task's hooks against the task's
    configuration.
+3. **repository-metadata** — runs beside them and writes the GitHub
+   environment to the run summary. This informational job cannot
+   fail the run, and no job needs it. It hardens its runner with the
+   same `harden_runner_*` inputs as `plan`. See
+   [Repository metadata](../README.md#repository-metadata).
 
 ## Fast abort
 
@@ -873,6 +879,7 @@ runs under `block`, so a regression of either kind fails here first.
 | `harden_runner_supplemental_allowlist` | `string`  | `''`                              | Extra allow-list merged with the baseline, for project-specific hosts       |
 | `harden_runner_supplemental_unpinned`  | `boolean` | `false`                           | Follow the supplemental list at its default branch; same organisation alone |
 | `harden_runner_extra_endpoints`        | `string`  | `''`                              | Inline `host:port` endpoints added to the allow-list; a short-term fix      |
+| `repository_metadata`                  | `boolean` | `true`                            | Run the informational `Repository Metadata` job                             |
 
 <!-- markdownlint-enable MD013 -->
 

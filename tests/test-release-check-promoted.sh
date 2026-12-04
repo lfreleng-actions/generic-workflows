@@ -176,6 +176,17 @@ step_path="${work}/bin:${PATH}"
 check 'gh fails' '' 'HTTP 404: release not found' 1 1 '' \
   '::error::Unable to query release v1.2.3: HTTP 404: release not found'
 
+# --- Repository metadata job -----------------------------------------
+
+# The informational repository-metadata job and its input, built as
+# the other reusables build theirs.
+if python3 -I "${script_dir}/check-repository-metadata.py" "${workflow}"; then
+  passed=$((passed + 1))
+else
+  printf 'FAIL: repository-metadata job check failed\n' >&2
+  failed=$((failed + 1))
+fi
+
 # --- Result ----------------------------------------------------------
 
 printf '\n%s passed, %s failed\n' "${passed}" "${failed}"

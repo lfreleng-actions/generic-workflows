@@ -332,7 +332,7 @@ def problems_of(path: Path, spec: Spec, text: str | None = None) -> list[str]:
     runs_on = "${{ inputs.runs_on }}"
     if "runs_on" not in inputs or runs_on not in others:
         runs_on = "ubuntu-latest"
-    if keys.get("runs-on") != runs_on:
+    if unquote(keys.get("runs-on", "")) != runs_on:
         problems.append(f"runs-on is {keys.get('runs-on')!r}, expected {runs_on!r}")
     permissions = "{}" if spec.get("no_contents") else "contents: read"
     if keys.get("permissions", "").strip() != permissions:

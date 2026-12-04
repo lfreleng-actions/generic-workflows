@@ -22,6 +22,7 @@ filename names the outcome rather than the trigger, and sits beside the
 
 ```text
 tag-validate -> promote-release
+repository-metadata   (informational)
 ```
 
 1. `tag-validate` — checks out the repository with full history and
@@ -33,11 +34,16 @@ tag-validate -> promote-release
    [`draft-release-promote-action`](https://github.com/lfreleng-actions/draft-release-promote-action).
    Idempotent: a re-run after a successful promotion treats the
    already-published release as success.
+3. `repository-metadata` — runs beside them and writes the GitHub
+   environment to the run summary. This informational job cannot
+   fail the run, and no job needs it. It skips tag deletion events,
+   as `tag-validate` does. See
+   [Repository metadata](../README.md#repository-metadata).
 
-Both jobs check out the repository, load the central allow-list and then
-run a single harden-runner step that derives its egress policy from
-`harden_runner_egress`, pin every `uses:` to a full commit SHA, and
-never interpolate `${{ }}` into `run:` blocks.
+Every job checks out the repository, loads the central allow-list and then
+runs a single harden-runner step that derives its egress policy from
+`harden_runner_egress`. Every `uses:` pins a full commit SHA, and no
+`run:` block interpolates `${{ }}`.
 
 ## No Gerrit checkout inputs
 
@@ -97,6 +103,7 @@ tag pushed months ago, or a tag pointing at an outdated commit.
 | `harden_runner_supplemental_allowlist` | `''`                  | Extra allow-list merged with the baseline, for project-specific hosts       |
 | `harden_runner_supplemental_unpinned`  | `false`               | Follow the supplemental list at its default branch; same organisation alone |
 | `harden_runner_extra_endpoints`        | `''`                  | Inline `host:port` endpoints added to the allow-list; a short-term fix      |
+| `repository_metadata`                  | `true`                | Run the informational `Repository Metadata` job                             |
 
 <!-- markdownlint-enable MD013 -->
 
