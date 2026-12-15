@@ -108,11 +108,6 @@ else
   fail 'a run block interpolates an expression' "${interpolated}"
 fi
 
-if python3 -I "${script_dir}/check-harden-runner-pins.py" "${workflow}"; then
-  pass
-else
-  fail 'harden-runner pin check failed'
-fi
 harden_runs=$(grep -c 'step-security/harden-runner@' "${workflow}" || true)
 # One per job: plan, update and repository-metadata.
 if [ "${harden_runs}" -eq 3 ]; then

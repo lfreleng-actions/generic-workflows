@@ -240,8 +240,8 @@ execution.
 
 ## Network egress
 
-Every job starts with `step-security/harden-runner` v2.23.0, in
-`block` mode unless `harden_runner_egress` is `audit`.
+Every job starts with `step-security/harden-runner` in `block` mode
+unless `harden_runner_egress` is `audit`.
 
 - `gerrit` and `plan` talk to GitHub alone, and allow
   `github.com:443` and nothing else.
@@ -347,8 +347,8 @@ offline:
   the project, branch or Change-Id, and an empty or missing change
   number the run ID; seven mutants of the key caught.
 
-It also fails when a `run:` block interpolates an expression, when a
-harden-runner pin is not v2.23.0 or a job lacks one, when the
+It also fails when a `run:` block interpolates an expression, when
+the harden-runner step count differs from the job count, when the
 workflow gains a `concurrency` block or hands the hooks a token, when
 the harden-runner check stops preceding the checkouts, when the
 Gerrit endpoint leaves the loader's `extra_endpoints`, follows the

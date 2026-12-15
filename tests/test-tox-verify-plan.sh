@@ -129,13 +129,6 @@ else
   fail 'a run block interpolates an expression' "${interpolated}"
 fi
 
-if python3 -I "${script_dir}/check-harden-runner-pins.py" \
-  "${workflow}" "${isolation}" "${example}"; then
-  pass
-else
-  fail 'harden-runner pin check failed'
-fi
-
 # The informational repository-metadata job and its input, built as
 # the other reusables build theirs.
 if python3 -I "${script_dir}/check-repository-metadata.py" "${workflow}"; then

@@ -6,8 +6,8 @@
 Usage: check-repository-metadata.py [WORKFLOW ...]
 
 With no argument, checks every workflow in SPEC under
-.github/workflows. Standard library only, like
-check-harden-runner-pins.py, so the fixture hooks need no PyYAML.
+.github/workflows. Standard library only, so the fixture hooks need no
+PyYAML.
 """
 
 import re
