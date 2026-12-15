@@ -218,8 +218,8 @@ when it ends.
 
 ## Network egress
 
-Every job starts with `step-security/harden-runner` v2.23.0, in
-`block` mode unless `harden_runner_egress` is `audit`.
+Every job starts with `step-security/harden-runner` in `block` mode
+unless `harden_runner_egress` is `audit`.
 
 - `plan` talks to GitHub alone, and allows `github.com:443` and
   nothing else.
@@ -269,11 +269,12 @@ and runs them offline:
   the bound with an error naming that command, and no scratch
   repository remains.
 
-It also fails when a `run:` block interpolates an expression, when a
-harden-runner pin is not v2.23.0, when `jenkins_password` reaches
-anything but the `jjb-action` input, when the workflow gains a
-`concurrency` block, when the wait runs a git command outside its
-`timeout` helper, when the `Update` job has other than one checkout,
+It also fails when a `run:` block interpolates an expression, when
+the harden-runner step count differs from the job count, when
+`jenkins_password` reaches anything but the `jjb-action` input, when
+the workflow gains a `concurrency` block, when the wait runs a git
+command outside its `timeout` helper, when the `Update` job has other
+than one checkout,
 of the commit the wait verified, or runs a git command after it, and
 when `tests/check-repository-metadata.py` finds the
 `Repository Metadata` job or its input out of line. The

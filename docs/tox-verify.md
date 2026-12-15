@@ -231,9 +231,9 @@ The `gerrit` and `plan` jobs talk to GitHub alone. They run
 harden-runner directly with `github.com:443` and nothing else, as
 `change-isolation.yaml` does.
 
-Every job pins harden-runner v2.23.0, which keeps the v2.22.3 fix for
-a DNS bypass on `westus2` hosted runners that makes block-mode jobs
-fail or hang.
+The [pin policy](../.github/pin-policy.yaml) requires a harden-runner
+release with the fix for a DNS bypass on `westus2` hosted runners
+that makes block-mode jobs fail or hang.
 
 ## Pre-build scripts
 
@@ -341,10 +341,9 @@ and a checkout configured with a persisted token. It also extracts the
 no override for 3.11 to 4.0 or when the caller names no Python; its
 handling of older Pythons ships untested. It also fails when
 the `gerrit` script drifts from `change-isolation.yaml`'s, when a
-`run:` block interpolates an expression, when a harden-runner pin is
-not v2.23.0, when the Gerrit example's concurrency group
-stops being one per change or stops queueing in progress, and when
-`tests/check-repository-metadata.py`
+`run:` block interpolates an expression, when the Gerrit example's
+concurrency group stops being one per change or stops queueing in
+progress, and when `tests/check-repository-metadata.py`
 finds the `Repository Metadata` job or its input out of line. The
 `tox-verify-fixtures` prek hook runs it whenever either workflow,
 the Gerrit example or the script changes.

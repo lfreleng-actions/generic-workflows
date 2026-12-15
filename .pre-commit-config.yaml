@@ -142,7 +142,7 @@ repos:
       - id: basedpyright
 
   - repo: https://github.com/lfreleng-actions/gha-workflow-linter
-    rev: 7eb688357730fa2b4af178cf1a94fea5bf09a5b6  # frozen: v1.15.0
+    rev: 97ee7befe1d230ac7be508e5cdce778c23247ca8  # frozen: v1.16.0
     hooks:
       - id: gha-workflow-linter
       - id: gha-pin-policy
@@ -275,8 +275,7 @@ repos:
   # Fixtures for the tox verify Gerrit and plan scripts, and for the
   # Gerrit example's concurrency. The test extracts both scripts from
   # the workflow, compares the Gerrit script with
-  # change-isolation.yaml's, reads the example and uses the shared
-  # harden-runner pin checker. All of these paths trigger the fixtures.
+  # change-isolation.yaml's, and reads the example.
   # 'language: system' with an explicit bash, as for the change
   # isolation fixtures above.
   - repo: local
@@ -287,15 +286,15 @@ repos:
         language: system
         pass_filenames: false
         # yamllint disable-line rule:line-length
-        files: '^(\.github/workflows/(tox-verify|change-isolation)\.yaml|examples/tox-verify/gerrit-tox-verify\.yaml|tests/(test-tox-verify-plan\.sh|check-harden-runner-pins\.py))$'
+        files: '^(\.github/workflows/(tox-verify|change-isolation)\.yaml|examples/tox-verify/gerrit-tox-verify\.yaml|tests/test-tox-verify-plan\.sh)$'
 
   # Fixtures for the ci-management verify Gerrit, plan and
   # credential-removal scripts. The test extracts them from the
   # workflow, compares the Gerrit script with change-isolation.yaml's
   # and the credential removal with tox-verify.yaml's, holds
   # linting-verify.yaml's copies of both to the same, and its
-  # harden-runner check to linting.yaml's, reads the Gerrit example's
-  # concurrency and uses the shared harden-runner pin checker.
+  # harden-runner check to linting.yaml's, and reads the Gerrit example's
+  # concurrency.
   # 'language: system' with an explicit bash, as for the tox verify
   # fixtures above.
   - repo: local
@@ -306,13 +305,12 @@ repos:
         language: system
         pass_filenames: false
         # yamllint disable-line rule:line-length
-        files: '^(\.github/workflows/(ci-management-verify|linting(-verify)?|tox-verify|change-isolation)\.yaml|examples/ci-management/gerrit-ci-management-verify\.yaml|tests/(test-ci-management-verify-plan\.sh|check-harden-runner-pins\.py))$'
+        files: '^(\.github/workflows/(ci-management-verify|linting(-verify)?|tox-verify|change-isolation)\.yaml|examples/ci-management/gerrit-ci-management-verify\.yaml|tests/test-ci-management-verify-plan\.sh)$'
 
   # Fixtures for the linting verify Gerrit, plan and harden-runner
   # scripts, for the example caller's vote rule, and for linting.yaml's
   # refusal of a per-patchset Gerrit dispatch. The test extracts them
-  # from the workflows and the example and uses the shared
-  # harden-runner pin checker. 'language: system' with an explicit
+  # from the workflows and the example. 'language: system' with an explicit
   # bash, as for the ci-management verify fixtures above.
   - repo: local
     hooks:
@@ -322,11 +320,10 @@ repos:
         language: system
         pass_filenames: false
         # yamllint disable-line rule:line-length
-        files: '^(\.github/workflows/linting(-verify)?\.yaml|examples/linting-verify/gerrit-linting-verify\.yaml|tests/(test-linting-verify-plan\.sh|check-harden-runner-pins\.py))$'
+        files: '^(\.github/workflows/linting(-verify)?\.yaml|examples/linting-verify/gerrit-linting-verify\.yaml|tests/test-linting-verify-plan\.sh)$'
 
   # Fixtures for the ci-management merge plan and merged-revision
-  # wait. The test extracts both from the workflow and uses the
-  # shared harden-runner pin checker. 'language: system'
+  # wait. The test extracts both from the workflow. 'language: system'
   # with an explicit bash, as for the verify fixtures above.
   - repo: local
     hooks:
@@ -336,4 +333,4 @@ repos:
         language: system
         pass_filenames: false
         # yamllint disable-line rule:line-length
-        files: '^(\.github/workflows/ci-management-merge\.yaml|tests/(test-ci-management-merge-plan\.sh|check-harden-runner-pins\.py))$'
+        files: '^(\.github/workflows/ci-management-merge\.yaml|tests/test-ci-management-merge-plan\.sh)$'

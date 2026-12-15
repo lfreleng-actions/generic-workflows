@@ -177,7 +177,7 @@ in GitHub mode cache in their own scope and keep the default.
 
 ## Network egress
 
-Every job starts with `step-security/harden-runner` v2.23.0, in `block`
+Every job starts with `step-security/harden-runner` in `block`
 mode unless `harden_runner_egress` is `audit`.
 
 - `gerrit` and `plan` talk to GitHub alone, and allow
@@ -211,10 +211,10 @@ mode unless `harden_runner_egress` is `audit`.
 It also fails when the `gerrit` script drifts from
 `change-isolation.yaml`'s, when either leg's credential removal
 drifts from the other's or from `tox-verify.yaml`'s, when a `run:`
-block interpolates an expression, when a harden-runner pin is not
-v2.23.0, when the `Lint` leg's `cache_hooks` stops being `'false'`
-in Gerrit mode, when the example's concurrency group stops being
-one per change or stops queueing in progress, and when
+block interpolates an expression, when the harden-runner step count
+differs from the job count, when the `Lint` leg's `cache_hooks` stops
+being `'false'` in Gerrit mode, when the example's concurrency group
+stops being one per change or stops queueing in progress, and when
 `tests/check-repository-metadata.py`
 finds the `Repository Metadata` job or its input out of line. The
 `ci-management-verify-fixtures` prek hook runs it whenever any of the
